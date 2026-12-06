@@ -87,6 +87,48 @@ namespace Xbox_Discord_Presence.ViewModels
             }
         }
 
+        private bool isUsingGameStats = true;
+        public bool IsUsingGameStats
+        {
+            get
+            {
+                return isUsingGameStats;
+            }
+            set
+            {
+                isUsingGameStats = value;
+                OnPropertyChanged(nameof(IsUsingGameStats));
+            }
+        }
+
+        private bool isUsingAchievementProgress = true;
+        public bool IsUsingAchievementProgress
+        {
+            get
+            {
+                return isUsingAchievementProgress;
+            }
+            set
+            {
+                isUsingAchievementProgress = value;
+                OnPropertyChanged(nameof(IsUsingAchievementProgress));
+            }
+        }
+
+        private bool isUsingGameInfoButton;
+        public bool IsUsingGameInfoButton
+        {
+            get
+            {
+                return isUsingGameInfoButton;
+            }
+            set
+            {
+                isUsingGameInfoButton = value;
+                OnPropertyChanged(nameof(IsUsingGameInfoButton));
+            }
+        }
+
         private string appStatus;
         public string AppStatus
         {
@@ -124,6 +166,9 @@ namespace Xbox_Discord_Presence.ViewModels
             UseSettings = UserConfiguration.Default.UseSettings;
             IsQuiet = _settingsHelper.Settings.QuietMode;
             OfflineLookup = _settingsHelper.Settings.OfflineLookup;
+            IsUsingGameStats = _settingsHelper.Settings.GameStats;
+            IsUsingAchievementProgress = _settingsHelper.Settings.AchievementProgress;
+            IsUsingGameInfoButton = _settingsHelper.Settings.GameInfoButton;
         }
 
         private void OnSettingsChanged(object sender, PropertyChangedEventArgs e)
@@ -144,6 +189,9 @@ namespace Xbox_Discord_Presence.ViewModels
                 {
                     IsQuiet = false;
                     OfflineLookup = false;
+                    _settingsHelper.Settings.QuietMode = false;
+                    _settingsHelper.Settings.OfflineLookup = false;
+                    _settingsHelper.WriteSettings();
                 }
             }
             if (e.PropertyName == nameof(IsQuiet) && UseSettings)
@@ -154,6 +202,21 @@ namespace Xbox_Discord_Presence.ViewModels
             if (e.PropertyName == nameof(OfflineLookup) && UseSettings)
             {
                 _settingsHelper.Settings.OfflineLookup = OfflineLookup;
+                _settingsHelper.WriteSettings();
+            }
+            if (e.PropertyName == nameof(IsUsingGameStats) && _settingsHelper.Settings.GameStats != IsUsingGameStats)
+            {
+                _settingsHelper.Settings.GameStats = IsUsingGameStats;
+                _settingsHelper.WriteSettings();
+            }
+            if (e.PropertyName == nameof(IsUsingAchievementProgress) && _settingsHelper.Settings.AchievementProgress != IsUsingAchievementProgress)
+            {
+                _settingsHelper.Settings.AchievementProgress = IsUsingAchievementProgress;
+                _settingsHelper.WriteSettings();
+            }
+            if (e.PropertyName == nameof(IsUsingGameInfoButton) && _settingsHelper.Settings.GameInfoButton != IsUsingGameInfoButton)
+            {
+                _settingsHelper.Settings.GameInfoButton = IsUsingGameInfoButton;
                 _settingsHelper.WriteSettings();
             }
         }

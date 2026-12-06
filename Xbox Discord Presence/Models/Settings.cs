@@ -34,5 +34,14 @@ namespace Xbox_Discord_Presence.Models
 
         [JsonProperty("QuietMode", NullValueHandling = NullValueHandling.Ignore)]
         public bool QuietMode { get; set; }
+
+        [JsonProperty("GameStats", NullValueHandling = NullValueHandling.Ignore)]
+        public bool GameStats { get; set; } = true;
+
+        [JsonProperty("AchievementProgress", NullValueHandling = NullValueHandling.Ignore)]
+        public bool AchievementProgress { get; set; } = true;
+
+        [JsonProperty("GameInfoButton", NullValueHandling = NullValueHandling.Ignore)]
+        public bool GameInfoButton { get; set; }
     }
 }

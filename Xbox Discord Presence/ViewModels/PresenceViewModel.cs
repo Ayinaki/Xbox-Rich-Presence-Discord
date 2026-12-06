@@ -3,6 +3,7 @@ using System.Text.Json;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -561,6 +562,15 @@ namespace Xbox_Discord_Presence.ViewModels
         {
             Timestamps actualTimestamp = Timestamps.Now;
             string gameCache = "";
+            List<(string Text, bool StoryCompleted)> gameStatsList = new();
+            int gameStatsIndex = 0;
+            string gameStats = "";
+            long statsTitleId = -1;
+            bool statsFailed = false;
+            DateTime statsRetryAt = DateTime.MinValue;
+            AchievementProgress achievementProgressCache = null;
+            long achievementsTitleId = -1;
+            DateTime achievementsRefreshAt = DateTime.MinValue;
             Game game = new();
             GameInfo gameInfo = new();
             string gameWebsite = null;
@@ -673,12 +683,14 @@ namespace Xbox_Discord_Presence.ViewModels
                         }
                         if (GameTitle != gameCache && !IsDisposing)
                         {
+                            gameWebsite = null;
+                            buttons = Array.Empty<Button>();
                             gameInfo = await GetGameInfoAsync(newTitle.Id);
-                            if (gameInfo.Content.Products is not null)
+                            if (_settingsHelper.Settings.GameInfoButton && gameInfo.Content.Products is not null)
                             {
                                 await Task.Run(() =>
                                 {
-                                    foreach (string website in gameInfo.Content.Products.SelectMany(i => i.LocalizedProperties).Where(i => i.PublisherWebsiteUri != "" || i.PublisherWebsiteUri is null).Select(i => i.PublisherWebsiteUri))
+                                    foreach (string website in gameInfo.Content.Products.SelectMany(i => i.LocalizedProperties).Where(i => !string.IsNullOrWhiteSpace(i.PublisherWebsiteUri)).Select(i => i.PublisherWebsiteUri))
                                     {
                                         gameWebsite = website;
                                     }
@@ -923,6 +935,97 @@ namespace Xbox_Discord_Presence.ViewModels
                                 deviceImage = "xbox_one";
                                 break;
                         }
+                        string currentXuid = XboxPresence.Content.Xuid ?? XboxAccountsList.Content.ProfileUsers[0].Id;
+                        bool statsEnabled = _settingsHelper.Settings.GameStats;
+                        if (!statsEnabled)
+                        {
+                            gameStatsList = new();
+                            statsTitleId = -1;
+                            statsFailed = false;
+                        }
+                        else if (newTitle.Id != statsTitleId || (statsFailed && DateTime.UtcNow >= statsRetryAt))
+                        {
+                            if (newTitle.Id != statsTitleId)
+                            {
+                                gameStatsList = new();
+                                gameStatsIndex = 0;
+                            }
+                            List<(string Text, bool StoryCompleted)> fetchedStats = await GetGameStatsAsync(newTitle.Id, currentXuid);
+                            statsTitleId = newTitle.Id;
+                            statsFailed = fetchedStats is null;
+                            statsRetryAt = DateTime.UtcNow.AddSeconds(60);
+                            if (fetchedStats is not null)
+                            {
+                                gameStatsList = fetchedStats;
+                                gameStatsIndex = 0;
+                            }
+                        }
+                        if (!_settingsHelper.Settings.GameInfoButton)
+                        {
+                            gameWebsite = null;
+                            buttons = Array.Empty<Button>();
+                        }
+                        bool achievementsEnabled = _settingsHelper.Settings.AchievementProgress;
+                        AchievementProgress achievementProgress = achievementProgressCache;
+                        if (!achievementsEnabled)
+                        {
+                            achievementProgressCache = null;
+                            achievementsTitleId = -1;
+                            achievementsRefreshAt = DateTime.MinValue;
+                            achievementProgress = null;
+                        }
+                        else
+                        {
+                            if (newTitle.Id != achievementsTitleId)
+                            {
+                                achievementsTitleId = newTitle.Id;
+                                achievementProgressCache = null;
+                                achievementProgress = null;
+                                achievementsRefreshAt = DateTime.MinValue;
+                            }
+                            if (DateTime.UtcNow >= achievementsRefreshAt)
+                            {
+                                AchievementProgress fetchedAchievements = await GetAchievementProgressAsync(newTitle.Id, currentXuid);
+                                bool failed = fetchedAchievements is null;
+                                achievementsRefreshAt = DateTime.UtcNow.AddSeconds(failed ? 60 : 300);
+                                if (!failed)
+                                {
+                                    achievementProgressCache = fetchedAchievements;
+                                    achievementProgress = fetchedAchievements;
+                                }
+                            }
+                            else
+                            {
+                                achievementProgress = achievementProgressCache;
+                            }
+                        }
+                        if (statsEnabled && gameStatsList.Count > 0)
+                        {
+                            (string Text, bool StoryCompleted) gameStat = gameStatsList[gameStatsIndex % gameStatsList.Count];
+                            gameStatsIndex++;
+                            gameStats = gameStat.Text;
+                            // Once the story is finished that stat says nothing, so its slot shows achievement progress instead
+                            if (gameStat.StoryCompleted && achievementProgress is not null && achievementProgress.Total > 0)
+                            {
+                                string achievementLabel = _userStore.User.Language == "Spanish" ? "Logros" : "Achievements";
+                                string achievementLine = achievementLabel + ": " + achievementProgress.Current + "/" + achievementProgress.Total;
+                                if (achievementLine.Length <= 32)
+                                {
+                                    gameStats = achievementLine;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            gameStats = "";
+                        }
+                        string smallImageText = DeviceName;
+                        if (_settingsHelper.Settings.AchievementProgress && achievementProgress is not null && achievementProgress.Total > 0)
+                        {
+                            string achievementLabel = _userStore.User.Language == "Spanish" ? "logros" : "achievements";
+                            string achievementText = achievementProgress.Current + "/" + achievementProgress.Total + " " + achievementLabel;
+                            smallImageText = string.IsNullOrWhiteSpace(DeviceName) ? achievementText : DeviceName + " \u00b7 " + achievementText;
+                        }
                         IsLoadingGamePicture = false;
                         try
                         {
@@ -930,7 +1033,8 @@ namespace Xbox_Discord_Presence.ViewModels
                             {
                                 Client.SetPresence(new RichPresence()
                                 {
-                                    Details = gameType + GameTitle,
+                                    Name = GameTitle,
+                                    Details = string.IsNullOrEmpty(gameStats) ? gameType + GameTitle : gameStats,
                                     State = RichPresence,
                                     Timestamps = actualTimestamp,
                                     Assets = new Assets()
@@ -938,7 +1042,7 @@ namespace Xbox_Discord_Presence.ViewModels
                                         LargeImageKey = game.Titleicon,
                                         LargeImageText = GameTitle,
                                         SmallImageKey = deviceImage,
-                                        SmallImageText = DeviceName
+                                        SmallImageText = smallImageText
                                     },
                                     Buttons = buttons
                                 });
@@ -947,7 +1051,8 @@ namespace Xbox_Discord_Presence.ViewModels
                             {
                                 Client.SetPresence(new RichPresence()
                                 {
-                                    Details = gameType + GameTitle,
+                                    Name = GameTitle,
+                                    Details = string.IsNullOrEmpty(gameStats) ? gameType + GameTitle : gameStats,
                                     State = RichPresence,
                                     Timestamps = actualTimestamp,
                                     Assets = new Assets()
@@ -955,7 +1060,7 @@ namespace Xbox_Discord_Presence.ViewModels
                                         LargeImageKey = game.Titleicon,
                                         LargeImageText = GameTitle,
                                         SmallImageKey = deviceImage,
-                                        SmallImageText = DeviceName
+                                        SmallImageText = smallImageText
                                     }
                                 });
                             }
@@ -969,7 +1074,8 @@ namespace Xbox_Discord_Presence.ViewModels
                                 {
                                     Client.SetPresence(new RichPresence()
                                     {
-                                        Details = gameType + GameTitle,
+                                        Name = GameTitle,
+                                        Details = string.IsNullOrEmpty(gameStats) ? gameType + GameTitle : gameStats,
                                         State = RichPresence,
                                         Timestamps = actualTimestamp,
                                         Assets = new Assets()
@@ -977,7 +1083,7 @@ namespace Xbox_Discord_Presence.ViewModels
                                             LargeImageKey = "xbox_one",
                                             LargeImageText = GameTitle,
                                             SmallImageKey = deviceImage,
-                                            SmallImageText = DeviceName
+                                            SmallImageText = smallImageText
                                         }
                                     });
                                 }
@@ -1338,6 +1444,208 @@ namespace Xbox_Discord_Presence.ViewModels
                 Debug.WriteLine(e.Message);
                 return gameInfo;
             }
+        }
+
+        /// <summary>  
+        /// Gets achievement progress for one title, following the API's continuation token
+        /// </summary>  
+        /// <param name="titleID">The TitleID of the game</param>  
+        /// <param name="xuid">The XUID of the player</param>  
+        /// <returns>Unlocked and total achievement counts, or null when the request failed so the caller can retry</returns>  
+        private async Task<AchievementProgress> GetAchievementProgressAsync(long titleID, string xuid)
+        {
+            if (string.IsNullOrEmpty(xuid))
+            {
+                return null;
+            }
+            using HttpClient client = new();
+            try
+            {
+                client.DefaultRequestHeaders.Add("X-Authorization", APIKey);
+                if (_userStore.User.Language == "Spanish")
+                {
+                    client.DefaultRequestHeaders.Add("Accept-Language", "es-AR");
+                }
+                else if (_userStore.User.Language == "English")
+                {
+                    client.DefaultRequestHeaders.Add("Accept-Language", "en-US");
+                }
+                int current = 0;
+                int total = 0;
+                string continuationToken = null;
+                HashSet<string> seenTokens = new();
+                for (int page = 0; page < 50; page++)
+                {
+                    string url = "https://api.xbl.io/v2/achievements/player/" + xuid + "/" + titleID;
+                    if (!string.IsNullOrEmpty(continuationToken))
+                    {
+                        url += "?continuationToken=" + Uri.EscapeDataString(continuationToken);
+                    }
+                    using HttpResponseMessage response = await client.GetAsync(url);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        mainLogger.Debug("Could not get achievement progress for " + GameTitle + ": HTTP " + (int)response.StatusCode);
+                        return null;
+                    }
+                    AchievementsResponse achievements = JsonConvert.DeserializeObject<AchievementsResponse>(await response.Content.ReadAsStringAsync());
+                    AchievementsContent content = achievements?.Content;
+                    Achievement[] pageAchievements = content?.Achievements ?? Array.Empty<Achievement>();
+                    if (pageAchievements.Length == 0)
+                    {
+                        break;
+                    }
+                    int totalRecords = content.PagingInfo?.TotalRecords ?? 0;
+                    total = totalRecords > 0 ? totalRecords : total + pageAchievements.Length;
+                    foreach (Achievement achievement in pageAchievements)
+                    {
+                        bool achieved = achievement is not null && (string.Equals(achievement.ProgressState, "Achieved", StringComparison.OrdinalIgnoreCase) || achievement.Unlocked == true);
+                        if (achieved)
+                        {
+                            current++;
+                        }
+                    }
+                    continuationToken = content.PagingInfo?.ContinuationToken;
+                    if (string.IsNullOrEmpty(continuationToken) || !seenTokens.Add(continuationToken))
+                    {
+                        break;
+                    }
+                }
+                return new AchievementProgress()
+                {
+                    Current = Math.Min(current, total),
+                    Total = total
+                };
+            }
+            catch (Exception e)
+            {
+                mainLogger.Debug("Could not get achievement progress for " + GameTitle + ": " + e.Message);
+                return null;
+            }
+        }
+
+        /// <summary>  
+        /// Gets the game specific stats (time played, completion, etc) that the Xbox game hub shows for a title
+        /// </summary>  
+        /// <param name="titleID">The TitleID of the game</param>  
+        /// <param name="xuid">The XUID of the player</param>  
+        /// <returns>Every hero stat the title has, formatted for the presence line, or an empty list if it has none. Returns null when the request failed so the caller can retry</returns>  
+        private async Task<List<(string Text, bool StoryCompleted)>> GetGameStatsAsync(long titleID, string xuid)
+        {
+            List<(string Text, bool StoryCompleted)> stats = new();
+            if (string.IsNullOrEmpty(xuid))
+            {
+                return stats;
+            }
+            using HttpClient client = new();
+            try
+            {
+                client.DefaultRequestHeaders.Add("X-Authorization", APIKey);
+                if (_userStore.User.Language == "Spanish")
+                {
+                    client.DefaultRequestHeaders.Add("Accept-Language", "es-AR");
+                }
+                else if (_userStore.User.Language == "English")
+                {
+                    client.DefaultRequestHeaders.Add("Accept-Language", "en-US");
+                }
+                string titleId = titleID.ToString();
+                var request = new
+                {
+                    xuids = new[] { xuid },
+                    groups = new[] { new { name = "Hero", titleId } },
+                    stats = new[] { new { name = "MinutesPlayed", titleId } }
+                };
+                using StringContent body = new(JsonConvert.SerializeObject(request), Encoding.UTF8, "application/json");
+                using HttpResponseMessage response = await client.PostAsync("https://api.xbl.io/v2/player/stats", body);
+                if (!response.IsSuccessStatusCode)
+                {
+                    mainLogger.Debug("Could not get game stats for " + GameTitle + ": HTTP " + (int)response.StatusCode);
+                    return null;
+                }
+                StatsResponse gameStats = JsonConvert.DeserializeObject<StatsResponse>(await response.Content.ReadAsStringAsync());
+
+                Stat minutesPlayed = (gameStats.Content?.StatListsCollection ?? Array.Empty<StatList>())
+                    .SelectMany(l => l.Stats ?? Array.Empty<Stat>())
+                    .FirstOrDefault(s => s.Name == "MinutesPlayed" && long.TryParse(s.Value, out _));
+                if (minutesPlayed is not null)
+                {
+                    string label = _userStore.User.Language == "Spanish" ? "Tiempo jugado" : "Time played";
+                    stats.Add((Text: label + ": " + FormatPlaytime(long.Parse(minutesPlayed.Value)), StoryCompleted: false));
+                }
+
+                // Discord clips the details line around 32 characters, so stats that need shortening are left out entirely
+                stats.AddRange((gameStats.Content?.Groups ?? Array.Empty<StatsGroup>())
+                    .SelectMany(g => g.StatListsCollection ?? Array.Empty<StatList>())
+                    .SelectMany(l => l.Stats ?? Array.Empty<Stat>())
+                    .Where(s => !string.IsNullOrWhiteSpace(s.Value) && !string.IsNullOrWhiteSpace(s.GroupProperties?.DisplayName))
+                    .OrderBy(s => int.TryParse(s.GroupProperties.Ordinal, out int ordinal) ? ordinal : int.MaxValue)
+                    .Select(s => (Text: FormatStat(s), StoryCompleted: IsCompletedStoryStat(s)))
+                    .Where(line => line.Text.Length <= 32));
+
+                if (stats.Count == 0)
+                {
+                    mainLogger.Debug("The game " + GameTitle + " has no stats to show");
+                }
+                return stats;
+            }
+            catch (Exception e)
+            {
+                mainLogger.Debug("Could not get game stats for " + GameTitle + ": " + e.Message);
+                return null;
+            }
+        }
+
+        /// <summary>  
+        /// Formats a stat the way the Xbox game hub shows it (e.g. "Time played: 86h 29m")
+        /// </summary>  
+        private static string FormatStat(Stat stat)
+        {
+            string value = stat.Value.Trim();
+            string format = stat.GroupProperties.DisplayFormat?.ToLowerInvariant();
+            string unit = stat.GroupProperties.DisplayUnit?.ToLowerInvariant();
+
+            if (!double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out double number))
+            {
+                return stat.GroupProperties.DisplayName + ": " + value;
+            }
+
+            switch (format)
+            {
+                case "shorttimespan":
+                case "longtimespan":
+                    long minutes = unit switch
+                    {
+                        "milliseconds" => (long)(number / 60000),
+                        "seconds" => (long)(number / 60),
+                        _ => (long)number
+                    };
+                    value = FormatPlaytime(minutes);
+                    break;
+                case "percentage":
+                    value = Math.Floor(number).ToString(CultureInfo.InvariantCulture) + "%";
+                    break;
+                default:
+                    value = number.ToString("0.##", CultureInfo.InvariantCulture);
+                    break;
+            }
+            return stat.GroupProperties.DisplayName + ": " + value;
+        }
+
+        /// <summary>
+        /// Checks if a stat is the story completion percentage, which adds nothing once it reaches 100%
+        /// </summary>
+        private static bool IsCompletedStoryStat(Stat stat)
+        {
+            string name = stat.GroupProperties?.DisplayName ?? "";
+            bool isStoryStat = name.Contains("story", StringComparison.OrdinalIgnoreCase) || name.Contains("histor", StringComparison.OrdinalIgnoreCase);
+            return isStoryStat && double.TryParse(stat.Value, NumberStyles.Any, CultureInfo.InvariantCulture, out double number) && number >= 100;
+        }
+
+        private static string FormatPlaytime(long minutes)
+        {
+            long hours = minutes / 60;
+            long remainingMinutes = minutes % 60;
+            return hours > 0 ? hours + "h " + remainingMinutes + "m" : remainingMinutes + "m";
         }
 
         /// <summary>  

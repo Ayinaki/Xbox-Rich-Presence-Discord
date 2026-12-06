@@ -37,6 +37,15 @@
                     <CheckBox Margin="0, 5, 0, 5" Controls:VisibilityHelper.IsVisible="{Binding UseSettings}" IsChecked="{Binding OfflineLookup}">
                         <TextBlock TextWrapping="Wrap" FontWeight="Light" Text="Stop presence if/when user goes offline" FontSize="14"/>
                     </CheckBox>
+                    <CheckBox Margin="0, 5, 0, 5" IsChecked="{Binding IsUsingGameStats}">
+                        <TextBlock TextWrapping="Wrap" FontWeight="Light" Text="Show game stats" FontSize="14"/>
+                    </CheckBox>
+                    <CheckBox Margin="0, 5, 0, 5" IsChecked="{Binding IsUsingAchievementProgress}">
+                        <TextBlock TextWrapping="Wrap" FontWeight="Light" Text="Show achievement progress" FontSize="14"/>
+                    </CheckBox>
+                    <CheckBox Margin="0, 5, 0, 5" IsChecked="{Binding IsUsingGameInfoButton}">
+                        <TextBlock TextWrapping="Wrap" FontWeight="Light" Text="Show Game/app info button" FontSize="14"/>
+                    </CheckBox>
                 </StackPanel>
             </Controls:Flyout>
         </Controls:FlyoutsControl>

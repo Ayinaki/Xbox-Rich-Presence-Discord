@@ -177,6 +177,11 @@ namespace Xbox_Discord_Presence.ViewModels
                 IsUsingSteamGridDB = _settingsHelper.Settings.IconMethod == 0;
                 IsUsingImagesAPI = _settingsHelper.Settings.IconMethod == 1;
             }
+            else
+            {
+                SelectedLanguage = UserConfiguration.Default.Language;
+                IsLimitedTo150 = UserConfiguration.Default.RateLimit;
+            }
             AvailableLanguages.Add("Spanish");
             AvailableLanguages.Add("English");
             StartCommand = new RelayCommand(BeginProcess, CanExecuteStart);
@@ -218,6 +223,8 @@ namespace Xbox_Discord_Presence.ViewModels
             await Task.Delay(1500);
             UserConfiguration.Default.Gamertag = Gamertag;
             UserConfiguration.Default.API = APIKey;
+            UserConfiguration.Default.Language = SelectedLanguage;
+            UserConfiguration.Default.RateLimit = IsLimitedTo150;
             UserConfiguration.Default.Save();
             if (UserConfiguration.Default.UseSettings)
             {

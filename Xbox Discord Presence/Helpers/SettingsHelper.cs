@@ -119,6 +119,9 @@ namespace Xbox_Discord_Presence.Helpers
                     IconMethod = 0,
                     SGDBAPI = "",
                     QuietMode = false,
+                    GameStats = true,
+                    AchievementProgress = true,
+                    GameInfoButton = false,
                 };
                 string json = JsonConvert.SerializeObject(defaultSettings, Formatting.Indented);
                 outputFile.WriteLine(json);
