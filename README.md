@@ -25,6 +25,37 @@
 4. Press Start!
 
 
+## Windows 10 and TLS 1.3
+
+`api.xbl.io` only accepts TLS 1.3 connections. Windows 10's TLS stack (Schannel) has no TLS 1.3 at all, on every build including 22H2, so the app cannot connect directly from Windows 10. Windows 11 and Windows Server 2022 are not affected.
+
+To keep Windows 10 working, the app carries `xbl-bridge.exe` inside itself: a small helper (Go, about 6 MB) with its own TLS implementation. When a request fails because this PC cannot offer TLS 1.3, the app unpacks the helper to `%LOCALAPPDATA%\XboxDiscordPresence\bridge` on first use (verifying it against the copy inside the app), starts it, and the helper listens on `127.0.0.1` on a free port. The app sends its Xbox API requests through it, and the helper re-encrypts them and talks to `api.xbl.io` with TLS 1.3. Nothing has to sit next to the app.
+
+A TLS version failure means a `ProtocolVersion` alert, or the Windows results `0x80090326` (`SEC_E_ILLEGAL_MESSAGE`) and `0x80090302` (`SEC_E_UNSUPPORTED_FUNCTION`). Certificate errors, timeouts, DNS failures and refused connections never start it.
+
+What it does and does not do:
+
+- Only `api.xbl.io` is forwarded, only from the app on the same machine. No certificate is installed, no other traffic is touched, nothing is sent anywhere else.
+- Your API key travels from the app to the helper on this PC, and from the helper to `api.xbl.io` over TLS. The helper never logs it.
+- If TLS 1.2 works (for example on Windows 11), the helper is never started.
+- Settings has a "Use the local bridge when this PC cannot use TLS 1.3" switch. Turn it off and the app connects directly, reporting the TLS error if there is one. `TlsBridgePath` in `settings.json` can point at a specific helper instead of the unpacked copy.
+
+### Checking the bridge on a PC that already has TLS 1.3 (Windows 11)
+
+Windows 11 connects directly, so the bridge never runs on its own. `XRP_BRIDGE=force` is a diagnostic switch that skips the direct attempt and sends the Xbox API calls through the helper as if the TLS version had been refused. Unset, it changes nothing.
+
+1. Close the app. In the folder that contains it, open a command prompt, run `set XRP_BRIDGE=force`, then start the app **from that same window** with `"Xbox Discord Presence.exe"`. In PowerShell: `$env:XRP_BRIDGE="force"; .\"Xbox Discord Presence.exe"`.
+2. Enter your Gamertag and API key and press Start. Expect the `Using the local bridge` dialog naming `http://127.0.0.1:<port>`, and Discord presence updating normally afterwards.
+3. The helper's line is forwarded to `C:\Logs\XboxDiscordPresence_main.log`. Look for `Bridge: bridge GET /v2/presence/... tls1.3`. The `tls1.3` is the version negotiated with `api.xbl.io`, so it proves the connection did not fall back to 1.2.
+4. To check the helper by itself, run `xbl-bridge.exe` (it prints `LISTENING http://127.0.0.1:<port>`), then `curl.exe -i -H "X-Authorization: dummy" http://127.0.0.1:<port>/v2/presence/1`. A `401` from xbl.io plus `bridge GET /v2/presence/1 tls1.3` on its stderr proves the transport; no real API key is needed for that.
+
+### Checking the real failure path on Windows 10
+
+Make sure `XRP_BRIDGE` is not set, run the app on Windows 10 and press Start. The direct attempt fails with the `ProtocolVersion` alert, the bridge starts on its own, that call is retried once through it and succeeds: same `Using the local bridge` dialog, same `tls1.3` line in the log, and no failed-lookup error.
+
+Building the helper needs Go 1.21+ and happens automatically during `dotnet build`; without Go the app still builds and runs, just without the bridge.
+
+
 ## To-Do list
 - [ ] Show Xbox Live party
 - [ ] Multi-language Rich Presence
@@ -70,6 +101,7 @@ If you're not seeing any image while playing your game or you need help with any
 | Game Title | Link | Status |
 | --- | --- | --- |
 | Coral Island | [Image link](https://image.api.playstation.com/vulcan/ap/rnd/202310/3018/578c25e83d7fe754a625ae6910d84e4ce12d420f9771beb1.png) | ✔ |
+| Avatar: Frontiers of Pandora | [Image link](https://i.imgur.com/mV4acih.jpeg) | ✔ |
 | DRAGON BALL: Sparking! ZERO | [Image link](https://media.vandal.net/m/13/136622/dragon-ball-sparking-zero-2024101110434740_1.jpg) | ✔ |
 | Test Drive Unlimited | [Image link](https://assets-prd.ignimgs.com/2023/12/23/tdu1-1703350705146.jpg) | ✔ |
 | Test Drive Unlimited 2 | [Image link](https://cdn2.steamgriddb.com/grid/9ed3fca2a9d9d1ddc50efedc993d14ae.jpg) | ✔ |
@@ -230,8 +262,15 @@ If you're not seeing any image while playing your game or you need help with any
 | Back 4 Blood | [Image link](https://image.api.playstation.com/vulcan/ap/rnd/202011/1900/sSZEg1DFAUrfWsA7ltLwpCdu.png) | ✔ |
 | Minecraft: Story Mode - Season Two | [Image link](https://assets1.ignimgs.com/2017/08/03/minecraft-story-mode-season-2---button-1501797034951.jpg?width=1024) | ✔ |
 | Grand Theft Auto V | [Image link](https://image.api.playstation.com/cdn/UP1004/CUSA00419_00/bTNSe7ok8eFVGeQByA5qSzBQoKAAY32R.png) | ✔ |
+| Grand Theft Auto Online | [Image link](https://cdn2.steamgriddb.com/grid/73f62377a5ca54fe993400cd922f7d61.jpg) | ✔ |
+| Grand Theft Auto V (Xbox One) | [Image link](https://image.api.playstation.com/cdn/UP1004/CUSA00419_00/bTNSe7ok8eFVGeQByA5qSzBQoKAAY32R.png) | ✔ |
+| Grand Theft Auto VI | [Image link](https://cdn2.steamgriddb.com/grid/3319bd862662e4c69e43ad5cacefb9a6.png) | ✔ |
 | GTA V | [Image link](https://image.api.playstation.com/cdn/UP1004/CUSA00419_00/bTNSe7ok8eFVGeQByA5qSzBQoKAAY32R.png) | ✔ |
 | GTA IV | [Image link](https://www.fayerwayer.com/resizer/4gdSuTwZXtyIze2E34gKL8g45x8=/1024x1024/filters:format(jpg):quality(70)/cloudfront-us-east-1.images.arcpublishing.com/metroworldnews/OXERM3AVUBDQDLUGS7HLPGD3QM.jpg) | ✔ |
+| Grand Theft Auto IV | [Image link](https://www.fayerwayer.com/resizer/4gdSuTwZXtyIze2E34gKL8g45x8=/1024x1024/filters:format(jpg):quality(70)/cloudfront-us-east-1.images.arcpublishing.com/metroworldnews/OXERM3AVUBDQDLUGS7HLPGD3QM.jpg) | ✔ |
+| Grand Theft Auto: Vice City – The Definitive Edition | [Image link](https://cdn2.steamgriddb.com/grid/cca762db962546b8d218490caa867e93.png) | ✔ |
+| Grand Theft Auto: San Andreas – The Definitive Edition | [Image link](https://cdn2.steamgriddb.com/grid/7c91a1a18f90c3c0c1f5d080f8a95a78.png) | ✔ |
+| Grand Theft Auto III – The Definitive Edition | [Image link](https://cdn2.steamgriddb.com/grid/cd5bbf03eebfe45f78ec41324738ef05.png) | ✔ |
 | Forza Horizon 5 | [Image link](https://cdn2.steamgriddb.com/icon/981ee11c08e460dc540242ee105b5ced/32/512x512.png) | ✔ |
 | Halo Infinite | [Image link](https://cdn2.steamgriddb.com/grid/ad3613baccebc39f8d17615c108b34f2.png) | ✔ |
 | Borderlands | [Image link](https://media.vandal.net/m/71969/borderlands-edicion-juego-del-ano-201943163663_9.jpg) | ✔ |
@@ -412,6 +451,14 @@ If you're not seeing any image while playing your game or you need help with any
 | Saints Row IV | [Image link](https://i.ebayimg.com/images/g/EW4AAOSwj51jNWUe/s-l1600.jpg) | ✔ |
 | Saints Row IV: Re-Elected | [Image link](https://image.api.playstation.com/cdn/UP2047/CUSA01164_00/nhM6vndQ0hzEwA6FKh99Kjq9ILNaQ8tm.png) | ✔ |
 | Saints Row: Gat out of Hell | [Image link](https://assets-prd.ignimgs.com/2022/01/07/saints-row-iv-gat-out-of-hell-button-1641598025730.jpg) | ✔ |
+| METRO 2033 Redux (XBOX One) | [Image link](https://cdn2.steamgriddb.com/grid/7402ff161b0a02dac38cf6bd80a93f4a.jpg) | ✔ |
+| METRO 2033 Redux | [Image link](https://cdn2.steamgriddb.com/grid/7402ff161b0a02dac38cf6bd80a93f4a.jpg) | ✔ |
+| Metro 2033 | [Image link](https://cdn2.steamgriddb.com/grid/fd6c410fe151ccb2800af508f8057a36.jpg) | ✔ |
+| METRO Last Light Redux (XBOX One) | [Image link](https://cdn2.steamgriddb.com/grid/98409650a61cb015aff8e4e7abae140a.jpg) | ✔ |
+| Metro Last Light Redux | [Image link](https://cdn2.steamgriddb.com/grid/98409650a61cb015aff8e4e7abae140a.jpg) | ✔ |
+| Metro: Last Light | [Image link](https://cdn2.steamgriddb.com/grid/f60356af2e52e8399641513fdb6c08c0.png) | ✔ |
+| METRO Exodus | [Image link](https://cdn2.steamgriddb.com/grid/dcc6eb2145ef8a8f576cb97b62e79359.png) | ✔ |
+| METRO 2039 | [Image link](https://cdn2.steamgriddb.com/grid/9eb818a4051bc5388c7d4a315cedd8a4.png) | ✔ |
 | ULTRA STREETFIGHTER IV | [Image link](https://image.api.playstation.com/cdn/UP9012/CUSA01846_00/bfVn55KvgbaZp7GKHm6VkNoq6EiHqFjF.png) | ✔ |
 | SUPER STREETFIGHTER IV ARCADE EDITION | [Image link](https://images.stopgame.ru/games/logos/12365/super_street_fighter_4_arcade_edition-square.jpg) | ✔ |
 | STREET FIGHTER IV | [Image link](https://cdn2.steamgriddb.com/file/sgdb-cdn/grid/dd32d86c8120238307307260fe0d81bd.png) | ✔ |

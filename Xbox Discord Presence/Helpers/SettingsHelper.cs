@@ -122,6 +122,7 @@ namespace Xbox_Discord_Presence.Helpers
                     GameStats = true,
                     AchievementProgress = true,
                     GameInfoButton = false,
+                    TlsBridge = true,
                 };
                 string json = JsonConvert.SerializeObject(defaultSettings, Formatting.Indented);
                 outputFile.WriteLine(json);

@@ -43,5 +43,13 @@ namespace Xbox_Discord_Presence.Models
 
         [JsonProperty("GameInfoButton", NullValueHandling = NullValueHandling.Ignore)]
         public bool GameInfoButton { get; set; }
+
+        // On by default: it only ever runs after a TLS 1.3 failure, and Windows 10 needs it to reach the API at all.
+        [JsonProperty("TlsBridge", NullValueHandling = NullValueHandling.Ignore)]
+        public bool TlsBridge { get; set; } = true;
+
+        // Optional: an explicit helper to run instead of the copy the app unpacks to %LOCALAPPDATA%.
+        [JsonProperty("TlsBridgePath", NullValueHandling = NullValueHandling.Ignore)]
+        public string TlsBridgePath { get; set; }
     }
 }

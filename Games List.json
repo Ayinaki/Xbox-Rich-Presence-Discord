@@ -10,6 +10,13 @@
           "type": 1
         },
         {
+          "titlename": "Avatar: Frontiers of Pandora",
+          "titleimage": "Avatar: Frontiers of Pandora",
+          "titleicon": "https://i.imgur.com/mV4acih.jpeg",
+          "titlebackground": "https://i.imgur.com/V4fykvE.jpeg",
+          "type": 1
+        },
+        {
           "titlename": "DRAGON BALL: Sparking! ZERO",
           "titleimage": "DRAGON BALL: Sparking! ZERO",
           "titleicon": "https://media.vandal.net/m/13/136622/dragon-ball-sparking-zero-2024101110434740_1.jpg",
@@ -1133,14 +1140,35 @@
         },
         {
           "titlename": "Grand Theft Auto V",
-          "titleimage": "gta_v",
+          "titleimage": "gta_v_SXS",
           "titleicon": "https://image.api.playstation.com/cdn/UP1004/CUSA00419_00/bTNSe7ok8eFVGeQByA5qSzBQoKAAY32R.png",
           "titlebackground": "https://as01.epimg.net/meristation/imagenes/2021/07/13/noticias/1626200223_339907_1626200490_sumario_normal.jpg",
           "type": 1
         },
         {
+          "titlename": "Grand Theft Auto Online",
+          "titleimage": "gta_v_online",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/73f62377a5ca54fe993400cd922f7d61.jpg",
+          "titlebackground": "https://as01.epimg.net/meristation/imagenes/2021/07/13/noticias/1626200223_339907_1626200490_sumario_normal.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "Grand Theft Auto V (Xbox One)",
+          "titleimage": "gta_v_xb1",
+          "titleicon": "https://image.api.playstation.com/cdn/UP1004/CUSA00419_00/bTNSe7ok8eFVGeQByA5qSzBQoKAAY32R.png",
+          "titlebackground": "https://as01.epimg.net/meristation/imagenes/2021/07/13/noticias/1626200223_339907_1626200490_sumario_normal.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "Grand Theft Auto VI",
+          "titleimage": "gta_vi",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/3319bd862662e4c69e43ad5cacefb9a6.png",
+          "titlebackground": "https://www.rockstargames.com/VI/_next/static/media/Jason_and_Lucia_Robbery_With_Logo_landscape.0sjdgaq91u2yn.jpg",
+          "type": 1
+        },
+        {
           "titlename": "GTA V",
-          "titleimage": "gta_v",
+          "titleimage": "gta_v_360",
           "titleicon": "https://image.api.playstation.com/cdn/UP1004/CUSA00419_00/bTNSe7ok8eFVGeQByA5qSzBQoKAAY32R.png",
           "titlebackground": "https://as01.epimg.net/meristation/imagenes/2021/07/13/noticias/1626200223_339907_1626200490_sumario_normal.jpg",
           "type": 1
@@ -1150,6 +1178,34 @@
           "titleimage": "GTAIV",
           "titleicon": "https://www.fayerwayer.com/resizer/4gdSuTwZXtyIze2E34gKL8g45x8=/1024x1024/filters:format(jpg):quality(70)/cloudfront-us-east-1.images.arcpublishing.com/metroworldnews/OXERM3AVUBDQDLUGS7HLPGD3QM.jpg",
           "titlebackground": "https://store-images.s-microsoft.com/image/apps.59582.69304479265522151.5b8601c1-35b0-4bad-bcff-f51fb0ce43d8.89632bf2-fec7-4765-9d84-5d29d76afcb8",
+          "type": 1
+        },
+        {
+          "titlename": "Grand Theft Auto IV",
+          "titleimage": "GTA_IV",
+          "titleicon": "https://www.fayerwayer.com/resizer/4gdSuTwZXtyIze2E34gKL8g45x8=/1024x1024/filters:format(jpg):quality(70)/cloudfront-us-east-1.images.arcpublishing.com/metroworldnews/OXERM3AVUBDQDLUGS7HLPGD3QM.jpg",
+          "titlebackground": "https://store-images.s-microsoft.com/image/apps.59582.69304479265522151.5b8601c1-35b0-4bad-bcff-f51fb0ce43d8.89632bf2-fec7-4765-9d84-5d29d76afcb8",
+          "type": 1
+        },
+        {
+          "titlename": "Grand Theft Auto: Vice City – The Definitive Edition",
+          "titleimage": "GTA_VC_DE",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/cca762db962546b8d218490caa867e93.png",
+          "titlebackground": "---",
+          "type": 1
+        },
+        {
+          "titlename": "Grand Theft Auto: San Andreas – The Definitive Edition",
+          "titleimage": "GTA_SA_DE",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/7c91a1a18f90c3c0c1f5d080f8a95a78.png",
+          "titlebackground": "https://wallpapercave.com/wp/wp10151632.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "Grand Theft Auto III – The Definitive Edition",
+          "titleimage": "GTA_III_DE",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/cd5bbf03eebfe45f78ec41324738ef05.png",
+          "titlebackground": "https://wallpapercave.com/wp/wp10151632.jpg",
           "type": 1
         },
         {
@@ -2410,6 +2466,62 @@
           "titleimage": "Saints_Row_Gat_Out_Of_Hell",
           "titleicon": "https://assets-prd.ignimgs.com/2022/01/07/saints-row-iv-gat-out-of-hell-button-1641598025730.jpg",
           "titlebackground": "https://cdn.akamai.steamstatic.com/steam/apps/301910/ss_8a18fe0b549b5ef7763d62af69251507a4cdcdff.1920x1080.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "METRO 2033 Redux (XBOX One)",
+          "titleimage": "Metro_2033_Redux_XB1",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/7402ff161b0a02dac38cf6bd80a93f4a.jpg",
+          "titlebackground": "https://m.media-amazon.com/images/I/81mODrDF8fL.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "METRO 2033 Redux",
+          "titleimage": "Metro_2033_Redux_XBSXS",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/7402ff161b0a02dac38cf6bd80a93f4a.jpg",
+          "titlebackground": "https://m.media-amazon.com/images/I/81mODrDF8fL.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "Metro 2033",
+          "titleimage": "Metro_2033_360",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/fd6c410fe151ccb2800af508f8057a36.jpg",
+          "titlebackground": "https://m.media-amazon.com/images/I/81mODrDF8fL.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "METRO Last Light Redux (XBOX One)",
+          "titleimage": "Metro_Last_Light_Refux_XB1",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/98409650a61cb015aff8e4e7abae140a.jpg",
+          "titlebackground": "https://www.cubed3.com/wp-content/uploads/2025/02/metro-last-light-redux-playstation-4-art-banner.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "Metro Last Light Redux",
+          "titleimage": "Metro_Last_Light_Redux_XBSXS",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/98409650a61cb015aff8e4e7abae140a.jpg",
+          "titlebackground": "https://www.cubed3.com/wp-content/uploads/2025/02/metro-last-light-redux-playstation-4-art-banner.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "Metro: Last Light",
+          "titleimage": "Metro_Last_Light_360",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/f60356af2e52e8399641513fdb6c08c0.png",
+          "titlebackground": "https://www.cubed3.com/wp-content/uploads/2025/02/metro-last-light-redux-playstation-4-art-banner.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "METRO Exodus",
+          "titleimage": "Metro_Exodus",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/dcc6eb2145ef8a8f576cb97b62e79359.png",
+          "titlebackground": "www.deepsilver.com/media/gxhkepbj/metro_keyart_16-9.jpg",
+          "type": 1
+        },
+        {
+          "titlename": "METRO 2039",
+          "titleimage": "METRO_2039",
+          "titleicon": "https://cdn2.steamgriddb.com/grid/9eb818a4051bc5388c7d4a315cedd8a4.png",
+          "titlebackground": "https://www.deepsilver.com/media/pded2e1a/m2039_revealscreenshot_01_the_stranger_4k.jpg",
           "type": 1
         },
         {

@@ -129,6 +129,20 @@ namespace Xbox_Discord_Presence.ViewModels
             }
         }
 
+        private bool tlsBridge;
+        public bool TlsBridge
+        {
+            get
+            {
+                return tlsBridge;
+            }
+            set
+            {
+                tlsBridge = value;
+                OnPropertyChanged(nameof(TlsBridge));
+            }
+        }
+
         private string appStatus;
         public string AppStatus
         {
@@ -169,6 +183,7 @@ namespace Xbox_Discord_Presence.ViewModels
             IsUsingGameStats = _settingsHelper.Settings.GameStats;
             IsUsingAchievementProgress = _settingsHelper.Settings.AchievementProgress;
             IsUsingGameInfoButton = _settingsHelper.Settings.GameInfoButton;
+            TlsBridge = _settingsHelper.Settings.TlsBridge;
         }
 
         private void OnSettingsChanged(object sender, PropertyChangedEventArgs e)
@@ -192,6 +207,7 @@ namespace Xbox_Discord_Presence.ViewModels
                     _settingsHelper.Settings.QuietMode = false;
                     _settingsHelper.Settings.OfflineLookup = false;
                     _settingsHelper.WriteSettings();
+                    TlsBridge = false;
                 }
             }
             if (e.PropertyName == nameof(IsQuiet) && UseSettings)
@@ -217,6 +233,11 @@ namespace Xbox_Discord_Presence.ViewModels
             if (e.PropertyName == nameof(IsUsingGameInfoButton) && _settingsHelper.Settings.GameInfoButton != IsUsingGameInfoButton)
             {
                 _settingsHelper.Settings.GameInfoButton = IsUsingGameInfoButton;
+                _settingsHelper.WriteSettings();
+            }
+            if (e.PropertyName == nameof(TlsBridge) && UseSettings)
+            {
+                _settingsHelper.Settings.TlsBridge = TlsBridge;
                 _settingsHelper.WriteSettings();
             }
         }

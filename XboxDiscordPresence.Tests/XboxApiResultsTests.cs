@@ -103,9 +103,26 @@ namespace XboxDiscordPresence.Tests
         }
 
         [Fact]
-        public void TlsFailure_SaysItIsWindowsOrNetworkAndWhatToTry()
+        public void TlsVersionFailure_PointsAtTheBridgeInsteadOfTheAntivirus()
         {
             string description = XboxApiResults.DescribeFailure(TlsFailureLikeTheLog(), whileSearching: true);
+
+            Assert.Contains("secure (TLS) connection", description);
+            Assert.Contains("api.xbl.io", description);
+            Assert.Contains("TLS 1.3", description);
+            Assert.Contains("Windows 10", description);
+            Assert.Contains("local bridge", description);
+            Assert.DoesNotContain("   at ", description);
+        }
+
+        [Fact]
+        public void OtherSecureChannelFailure_StillNamesWhatToTurnOff()
+        {
+            Exception failure = new HttpRequestException(
+                "The SSL connection could not be established, see inner exception.",
+                new AuthenticationException("Authentication failed, see inner exception."));
+
+            string description = XboxApiResults.DescribeFailure(failure, whileSearching: true);
 
             Assert.Contains("secure (TLS) connection", description);
             Assert.Contains("antivirus", description.ToLowerInvariant());
