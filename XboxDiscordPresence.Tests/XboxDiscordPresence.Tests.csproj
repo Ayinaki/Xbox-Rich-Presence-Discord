@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <!-- The app is a WPF WinExe, so its testable pieces are compiled here as source instead of referenced as an assembly. -->
+  <ItemGroup>
+    <Compile Include="..\Xbox Discord Presence\Helpers\XboxApiResults.cs" Link="XboxApiResults.cs" />
+    <Compile Include="..\Xbox Discord Presence\Models\SearchAccount.cs" Link="SearchAccount.cs" />
+    <Compile Include="..\Xbox Discord Presence\Models\Presence.cs" Link="Presence.cs" />
+  </ItemGroup>
+
+</Project>

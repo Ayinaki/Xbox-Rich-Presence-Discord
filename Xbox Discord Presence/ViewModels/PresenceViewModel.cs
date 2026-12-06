@@ -346,6 +346,28 @@ namespace Xbox_Discord_Presence.ViewModels
 
         private async void LoadData(InitialClass message)
         {
+            try
+            {
+                await LoadDataCoreAsync(message);
+            }
+            catch (Exception ex)
+            {
+                // LoadData is async void: an exception escaping it reaches AppDomain.UnhandledException
+                // and terminates the app, so every failure has to end here with a message instead.
+                IsDisposing = true;
+                mainLogger.Fatal("Handled exception occurred! Happened while loading your Xbox data ", ex);
+                AppStatus = "Could not load your Xbox data. Go back and try again";
+                Dialog dialog = new()
+                {
+                    Title = "Error!",
+                    Description = XboxApiResults.DescribeFailure(ex, whileSearching: false)
+                };
+                _dialogStore.ShowDialog(dialog);
+            }
+        }
+
+        private async Task LoadDataCoreAsync(InitialClass message)
+        {
             if (!IsDisposing)
             {
                 if (_userStore.User.Language is null || _userStore.User.Language == "")
@@ -360,8 +382,11 @@ namespace Xbox_Discord_Presence.ViewModels
                     AppStatus = "Searching your Xbox account...";
                     mainLogger.Debug("Searching Xbox Account...");
                     XboxAccountsList = await SearchXboxAccountAsync();
-                    if (XboxAccountsList.Content.ProfileUsers is null)
+                    if (!XboxApiResults.TryGetFirstProfile(XboxAccountsList, out _))
                     {
+                        // SearchXboxAccountAsync has already told the user what failed and what to try.
+                        AppStatus = "Could not search your Xbox account. Go back and try again";
+                        IsDisposing = true;
                         break;
                     }
                     if (XboxAccountsList.Content.ProfileUsers.Length <= 0)
@@ -382,7 +407,14 @@ namespace Xbox_Discord_Presence.ViewModels
                         AppStatus = "Using " + XboxAccountsList.Content.ProfileUsers[0].Settings[0].Value + " account";
                         mainLogger.Debug("Using " + XboxAccountsList.Content.ProfileUsers[0].Settings[0].Value + " account (The first account on the list)");
                         XboxPresence = await GetPresenceAsync(XboxAccountsList);
-                        Status = XboxPresence.Content.State;
+                        if (!XboxApiResults.TryGetPresenceState(XboxPresence, out string presenceState))
+                        {
+                            // GetPresenceAsync has already reported the failure; stay alive and stop here.
+                            AppStatus = "Could not read your Xbox presence. Go back and try again";
+                            IsDisposing = true;
+                            break;
+                        }
+                        Status = presenceState;
                         AppStatus = "Done getting presence!";
 
                         string userColors = XboxAccountsList.Content.ProfileUsers[0].Settings[5].Value;
@@ -439,7 +471,7 @@ namespace Xbox_Discord_Presence.ViewModels
                         }
                     }
                 }
-                if (XboxAccountsList.Content.ProfileUsers is not null && XboxAccountsList.Content.ProfileUsers.Length >= 1 && !IsDisposing)
+                if (!IsDisposing && XboxApiResults.TryGetFirstProfile(XboxAccountsList, out _))
                 {
                     AppStatus = "Getting gamerpic...";
 
@@ -579,7 +611,14 @@ namespace Xbox_Discord_Presence.ViewModels
             {
                 isRunning = true;
                 XboxPresence = await GetPresenceAsync(XboxAccountsList);
-                Status = XboxPresence.Content.State;
+                if (!XboxApiResults.TryGetPresenceState(XboxPresence, out string loadedPresenceState))
+                {
+                    AppStatus = "Could not read your Xbox presence, trying again...";
+                    mainLogger.Debug("The presence response had no state, trying again...");
+                    await Task.Delay(10000);
+                    continue;
+                }
+                Status = loadedPresenceState;
                 AppStatus = "Done getting presence!";
                 if (Status == "Offline")
                 {
@@ -619,7 +658,7 @@ namespace Xbox_Discord_Presence.ViewModels
                 else
                 {
                     gameCache = GameTitle;
-                    if (XboxPresence.Content.Devices is null || XboxPresence is null)
+                    if (XboxPresence?.Content?.Devices is null)
                     {
                         try
                         {
@@ -1124,53 +1163,22 @@ namespace Xbox_Discord_Presence.ViewModels
             catch (Exception e)
             {
                 mainLogger.Fatal("Handled exception occurred! Happened while searching accounts (" + Gamertag + ") ", e);
-                if (e is NullReferenceException)
+                string failure = XboxApiResults.DescribeFailure(e, whileSearching: true);
+                AppStatus = "Go back and try again";
+                Dialog dialog = new()
                 {
-                    Debug.WriteLine(e.Message);
-                }
-                else if (e is HttpRequestException)
-                {
-                    HttpRequestException httpRequestException = (HttpRequestException) e;
-                    if (httpRequestException.StatusCode == System.Net.HttpStatusCode.NotFound)
-                    {
-                        Dialog dialog = new()
-                        {
-                            Title = "Error!",
-                            Description = "The Gamertag was not found! Check for any typos"
-                        };
-                        AppStatus = "Go back and try again";
-                        _dialogStore.ShowDialog(dialog);
-                        mainLogger.Debug("The Xbox account was not found (Account list from searching returned 404)");
-                    }
-                    else
-                    {
-                        Dialog dialog = new()
-                        {
-                            Title = "Error!",
-                            Description = "There was an error while trying to connect to the API! " + e.Message
-                        };
-                        AppStatus = "Go back and try again";
-                        _dialogStore.ShowDialog(dialog);
-                        mainLogger.Fatal("Handled exception occurred! Happened while searching accounts (" + Gamertag + ") ", e);
-                    }
-                }
-                else
-                {
-                    Dialog dialog = new()
-                    {
-                        Title = "Error!",
-                        Description = "There was an error while trying to connect to the API! " + e.Message
-                    };
-                    AppStatus = "Go back and try again";
-                    _dialogStore.ShowDialog(dialog);
-                    mainLogger.Fatal("Handled exception occurred! Happened while searching accounts (" + Gamertag + ") ", e);
-                }
+                    Title = "Error!",
+                    Description = failure
+                };
+                _dialogStore.ShowDialog(dialog);
+                mainLogger.Debug("The Xbox account could not be searched: " + failure);
             }
 
             if (result == "")
             {
-                SearchAccount nullAccount = new();
-                return nullAccount;
+                // The request failed and the user has already been told why.
+                // Returning an empty SearchAccount here used to hand LoadData an object with a null Content.
+                return null;
             }
             else if (result.Contains("\"code\":429"))
             {
